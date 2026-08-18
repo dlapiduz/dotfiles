@@ -84,7 +84,9 @@
 # That breaks `op read` in ~/.ansible/vault_pass (homelab) and the github.com
 # IdentityAgent in home/sshconfig. So it's the rpm here, not a flatpak: entry.
 #
-# ⚠️ Needs 1Password's yum repo, which mise cannot add — do this once first or
+# ⚠️ Needs 1Password's yum repo, which mise cannot add. `mise run 1password`
+# (scripts/install-1password.sh) does this for you, verifying the signing key
+# fingerprint before trusting the repo. To do it by hand instead — otherwise
 # the packages step fails with "no match for argument: 1password":
 #   sudo rpm --import https://downloads.1password.com/linux/keys/1password.asc
 #   sudo tee /etc/yum.repos.d/1password.repo <<'REPO'

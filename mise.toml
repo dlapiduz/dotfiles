@@ -183,6 +183,10 @@ run = "bash scripts/install-ghostty.sh"
 description = "Key repeat and energy settings for COSMIC/GNOME (mirrors the macOS defaults)"
 run = "bash scripts/linux-desktop.sh"
 
+[tasks.wallpaper]
+description = "Set a random wallpaper from ~/Pictures/Wallpapers; --install adds a timer to cycle them"
+run = "bash scripts/wallpaper-cycle.sh"
+
 [tasks.1password]
 description = "Install the 1Password desktop app from its own rpm repo (the flatpak cannot do SSH agent or CLI integration)"
 run = "bash scripts/install-1password.sh"

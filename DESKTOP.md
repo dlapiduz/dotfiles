@@ -212,6 +212,33 @@ nothing to port — this is the Fedora-packaged GNOME extension instead.
 
 ---
 
+## Wallpapers
+
+Images live in `~/Pictures/Wallpapers`. Drop new ones in and they're picked up
+on the next cycle — nothing to regenerate.
+
+```sh
+mise run wallpaper                        # change it now
+mise run wallpaper -- --install           # cycle every 30 min (already done)
+mise run wallpaper -- --install --interval 15m
+mise run wallpaper -- --stop              # stop cycling
+```
+
+A systemd user timer drives it: `systemctl --user list-timers wallpaper-cycle.timer`.
+
+GNOME still honours the old XML slideshow format, but that bakes the file list
+into the XML and has to be regenerated whenever the folder changes, which is
+why this re-reads the directory on each run instead.
+
+**AVIF files will not work.** Fedora ships no avif GdkPixbuf loader, so GNOME
+renders a grey screen with no error — the script filters them out rather than
+letting that happen silently. ImageMagick can't read them either (no decode
+delegate); convert with ffmpeg:
+
+```sh
+ffmpeg -i input.avif -q:v 2 ~/Pictures/Wallpapers/output.jpg
+```
+
 ## Tray icons — AppIndicator
 
 GNOME 45+ removed legacy tray icon support outright. Seafile, Slack, Signal

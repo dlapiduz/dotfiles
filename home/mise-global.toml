@@ -38,6 +38,26 @@ awscli   = "2.34.53"
 git-lfs  = "3.7.1"
 tmux     = "3.6b"
 
+# Interactive shell tools, lifted from Omarchy's default set. All are single
+# static binaries, so mise installs them identically on macOS and Fedora and
+# neither machine needs brew/dnf for them.
+#
+# Aliases and shell integration (eza->ls, zoxide's `cd`, fzf's Ctrl-R) live in
+# home/zshrc; installing the binary alone changes nothing until that is wired.
+fzf        = "0.74.3"   # fuzzy finder; also powers Ctrl-R history search
+zoxide     = "0.10.0"   # `cd` that learns the directories you actually use
+ripgrep    = "15.2.0"   # rg: fast recursive content search
+eza        = "0.23.5"   # ls with colours, icons, and a tree mode
+fd         = "10.4.2"   # find with a sane interface
+bat        = "0.26.1"   # cat with syntax highlighting; also colours man pages
+lazygit    = "0.64.1"   # git TUI
+lazydocker = "0.25.2"   # docker/podman TUI
+btop       = "1.4.7"    # resource monitor
+
+# tldr: community cheat sheets. The registry has no plain `tldr` entry — this
+# is tealdeer, the Rust client, which installs the `tldr` binary itself.
+tealdeer   = "1.8.1"
+
 # Terraform. Previously unmanaged, which let the machines drift apart while all
 # driving the SAME shared MinIO state for the homelab: the Mac had 1.15.4 from
 # brew, Fedora 1.15.8 from HashiCorp's dnf repo, the (now dead) desktopolis a
@@ -64,3 +84,4 @@ terraform = "1.15.8"
 # `rustup update` is what actually changes the version. This pin only records
 # intent.
 rust = "1.97.1"
+yarn = "latest"

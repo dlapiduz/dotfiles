@@ -4,6 +4,10 @@ macOS and Linux setup managed with [mise](https://mise.jdx.dev) — dotfiles,
 system packages, language runtimes, git repos and macOS defaults, all declared
 in `mise.toml` and `home/mise-global.toml`.
 
+> **[DESKTOP.md](DESKTOP.md)** — hotkeys and day-to-day usage for the GNOME
+> desktop tools (dictation, OCR, stay-awake, clipboard history, shell tools).
+> This file covers how they're *installed*; that one covers how to *use* them.
+
 ## Quick start
 
 ```sh
@@ -122,8 +126,16 @@ anything else that shouldn't be public there, and this repo stays portable.
 ## Cross-platform
 
 One repo, both machines. Most of it is platform-agnostic — dotfiles, the
-oh-my-zsh/powerlevel10k clones, and all 16 tools in `home/mise-global.toml`
+oh-my-zsh/powerlevel10k clones, and all 29 tools in `home/mise-global.toml`
 work unchanged on either OS.
+
+Ten of those 29 are the interactive shell tools taken from Omarchy's default
+set (`fzf`, `zoxide`, `ripgrep`, `eza`, `fd`, `bat`, `tealdeer`, `lazygit`,
+`lazydocker`, `btop`). They're single static binaries, so mise installs them
+the same way on both machines and neither needs brew or dnf for them. Their
+aliases and hooks — `eza` as `ls`, `zoxide` bound to `cd`, `fzf`'s `Ctrl-R`,
+`bat` as the man pager — are at the bottom of `home/zshrc`, after mise
+activation for the same reason direnv is.
 
 mise skips whatever doesn't apply: `[bootstrap.macos.defaults]` reports
 `57 entries skipped (only available on macos)` on Linux, and `brew-cask:`
@@ -278,6 +290,102 @@ COSMIC config lives at `~/.config/cosmic/<component>/v1/<key>`, one RON value
 per file. The script rewrites only `repeat_delay`/`repeat_rate` in `xkb_config`
 so your keyboard layout is left alone. **Log out and back in** for COSMIC to
 pick the changes up.
+
+## Omarchy-derived desktop extras (GNOME)
+
+A few things lifted from [Omarchy](https://omarchy.org) 4. Omarchy itself is
+Hyprland + a Quickshell desktop and none of that ports, but the tools it wires
+together mostly do. These are **GNOME-only by choice** — see the caveat below.
+
+| What | Omarchy | Here | Hotkey |
+| --- | --- | --- | --- |
+| stay awake | `omarchy toggle idle` | `gnome-shell-extension-caffeine` | `Super+Ctrl+I` |
+| OCR a region | slurp + grim + tesseract | `scripts/capture-text.sh` | `Super+Ctrl+PrtScr` |
+| dictation | Voxtype | Voxtype (same project) | `ScrollLock` (hold) |
+| screenshot | grim + tensaku | GNOME built-in | `PrtScr` |
+| screen record | gpu-screen-recorder | GNOME built-in | `Ctrl+Shift+Alt+R` |
+
+Packages come from `mise.linux.toml`; the caffeine and keybinding settings are
+applied by `mise run linux-desktop` along with everything above.
+
+### Why the capture script exists
+
+Omarchy's text extraction is `slurp | grim | tesseract | wl-copy`. Neither
+slurp nor grim works under GNOME: slurp needs `wlr-layer-shell` and grim needs
+a screencopy protocol, and Mutter implements neither, by design. Only the
+capture step is replaced; the OCR half is Omarchy's, verbatim.
+
+**Don't reach for `org.gnome.Shell.Screenshot`.** It introspects fine and looks
+like the obvious answer — `SelectArea` and `ScreenshotArea` are right there in
+`/usr/share/dbus-1/interfaces/org.gnome.Shell.Screenshot.xml` — but every
+method answers untrusted callers with
+
+```
+GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: ScreenshotArea is not allowed
+```
+
+That lockdown is deliberate as of GNOME 45. `org.freedesktop.portal.Screenshot`
+with `interactive=true` is the supported route, so the script drives the
+portal's async Request/Response pattern from a short embedded Python snippet
+(system `/usr/bin/python3` — mise's python has no gobject bindings).
+
+The portal answers with `~/Pictures/Screenshot.png`, a fixed path it overwrites
+per request rather than a curated file, so the script deletes it after copying.
+GNOME's own screenshot UI is unaffected: that writes timestamped files into
+`~/Pictures/Screenshots/`.
+
+The script keeps a grim/slurp branch for COSMIC, which *does* implement
+layer-shell and `ext-image-copy-capture` (Fedora's grim 1.5.0 speaks the
+latter). That branch is dormant until you `sudo dnf install grim slurp`.
+
+### Gotcha: dconf is per-session
+
+COSMIC sets `DCONF_PROFILE=cosmic`, and dconf keeps a **separate database per
+profile**. gsettings writes from a COSMIC session go to
+`~/.config/dconf/cosmic`; GNOME only ever reads `~/.config/dconf/user`. So
+running `mise run linux-desktop` from COSMIC reports every GNOME setting as
+applied, and none of them exist once you log into GNOME.
+
+`linux-desktop.sh` now refuses the GNOME block when `DCONF_PROFILE` is set and
+tells you to re-run from inside GNOME. The COSMIC block is unaffected — it
+writes plain files under `~/.config/cosmic`, not dconf.
+
+Enabling a shell extension has the same shape of problem for a different
+reason: `gnome-extensions enable` from outside a GNOME session writes the UUID
+into `enabled-extensions`, but gnome-shell prunes it at startup. Extensions
+have to be enabled from within a running GNOME session.
+
+### Dictation (Voxtype)
+
+Not in `mise.linux.toml` — it ships as a signed RPM from GitHub rather than any
+Fedora repo, so it stays a manual step:
+
+```sh
+curl -LO https://github.com/peteonrails/voxtype/releases/latest/download/voxtype-<ver>-1.x86_64.rpm
+curl -LO https://github.com/peteonrails/voxtype/releases/latest/download/voxtype-<ver>-1.x86_64.rpm.asc
+gpg --keyserver hkps://keys.openpgp.org --recv-keys 9CCF7915B750CAE8B095ED1AA3FC9F33FD209279
+gpg --verify voxtype-<ver>-1.x86_64.rpm.asc voxtype-<ver>-1.x86_64.rpm
+sudo dnf install ./voxtype-<ver>-1.x86_64.rpm
+sudo usermod -aG input "$USER"        # evdev hotkey; needs a re-login
+voxtype setup --download --model base.en
+voxtype setup systemd
+```
+
+Models run locally; `base.en` (150 MB) is Omarchy's default and the right size
+for a CPU without AVX-512. Config is `~/.config/voxtype/config.toml`.
+
+Two GNOME-specific wrinkles, both already handled on this box:
+
+- **Text injection.** Voxtype prefers `wtype`, which needs
+  `zwp_virtual_keyboard_v1` — again not in Mutter. It falls through to
+  `ydotool`, so `ydotool.service` must be enabled. Its socket is root-owned
+  `0600` by default, so `/etc/systemd/system/ydotool.service.d/override.conf`
+  moves it to `/run/ydotoold/socket` owned by the login user, and a
+  `~/.config/systemd/user/voxtype.service.d/` drop-in points `YDOTOOL_SOCKET`
+  at it. Without that pair, dictation silently degrades to clipboard-only.
+- **The `input` group** is what lets the daemon see the ScrollLock hotkey via
+  evdev. Until you log out and back in, the log reads
+  `No keyboard device found in /dev/input/`.
 
 ## macOS defaults
 

@@ -183,6 +183,10 @@ run = "bash scripts/install-ghostty.sh"
 description = "Key repeat and energy settings for COSMIC/GNOME (mirrors the macOS defaults)"
 run = "bash scripts/linux-desktop.sh"
 
+[tasks.search-light]
+description = "Install the Search Light GNOME extension (Super+Space launcher; source-only until it clears review for GNOME 50)"
+run = "bash scripts/install-search-light.sh"
+
 [tasks.fonts]
 description = "Install the MesloLGS Nerd Font patched fonts used by powerlevel10k"
 run = "bash scripts/install-fonts.sh"

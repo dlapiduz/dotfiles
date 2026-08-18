@@ -100,6 +100,24 @@
 # No apt: counterpart — Debian needs 1Password's own apt repo; add by hand.
 "dnf:1password"           = "latest"
 
+# --- desktop utilities (GNOME) ---
+# Ported from Omarchy's defaults; see scripts/capture-text.sh and README.
+# GNOME-only by choice. The Omarchy originals are grim + slurp, which need
+# wlr-layer-shell and a wlr-screencopy-style protocol that Mutter does not
+# implement — the capture script uses the xdg-desktop-portal Screenshot API.
+"dnf:gnome-shell-extension-caffeine" = "latest"  # stay-awake toggle in the top bar
+"dnf:tesseract"            = "latest"   # OCR engine behind capture-text.sh
+"dnf:tesseract-langpack-eng" = "latest"
+"dnf:wtype"                = "latest"   # voxtype's preferred text injector (COSMIC only)
+"dnf:ydotool"              = "latest"   # the injector that actually works under GNOME
+"dnf:zbar"                 = "latest"   # QR decoding, Omarchy's capture QR equivalent
+"dnf:swappy"               = "latest"   # screenshot annotator; Fedora's stand-in for satty
+
+# NOTE: voxtype (local dictation) is NOT here — it ships as a signed RPM from
+# GitHub rather than any Fedora repo, so it stays a documented manual step.
+# See README. gpu-screen-recorder is likewise unpackaged; GNOME's built-in
+# recorder (Ctrl+Shift+Alt+R) covers it.
+
 # --- GUI apps (flatpak), mirroring the macOS casks ---
 # mise installs these with `flatpak install --system`, which needs polkit
 # authorization — run the first bootstrap from a desktop terminal so the prompt

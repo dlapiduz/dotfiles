@@ -227,8 +227,23 @@ flatpak ps | grep -i seafile                      # is it even running?
 gnome-extensions info appindicatorsupport@rgcjonas.gmail.com | grep State
 ```
 
-Seafile does not autostart on its own; `~/.config/autostart/com.seafile.Client.desktop`
-handles that.
+### Seafile autostart
+
+`~/.config/autostart/com.seafile.Client.desktop` starts it at login. Do not
+replace this with the app's own setting.
+
+Seafile *does* have an "Auto start Seafile after login" checkbox in its
+Settings dialog, but it cannot work in the Flatpak build. The sandbox has no
+write access to `xdg-config/autostart` and no `org.freedesktop.portal.Background`
+in its session bus policy — the two ways an app can register autostart — so
+the checkbox silently does nothing:
+
+```sh
+flatpak info --show-permissions com.seafile.Client
+```
+
+The same output shows `org.kde.StatusNotifierWatcher=talk`, which is what lets
+the tray icon work once AppIndicator is loaded.
 
 ## Window snapping — Tiling Shell
 

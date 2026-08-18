@@ -1,2 +1,16 @@
 .DS_Store
 .memsearch/
+
+# Never commit binaries. Wallpapers live in ~/Pictures/Wallpapers, outside this
+# repo, and should stay there — this is a guard against dropping images in by
+# accident, not a place to keep them.
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.avif
+*.gif
+*.bmp
+*.zip
+*.rpm
+*.deb

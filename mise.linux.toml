@@ -89,6 +89,10 @@
 # --- desktop utilities (GNOME) ---
 # Ported from Omarchy; see DESKTOP.md. GNOME-only by choice.
 "dnf:gnome-shell-extension-caffeine" = "latest"  # stay-awake toggle
+# GNOME 45+ dropped legacy tray icons outright. Without this, Seafile, Slack,
+# Signal and 1Password have nowhere to put their indicator. COSMIC's panel has
+# a native tray, so this is only needed on the GNOME side.
+"dnf:gnome-shell-extension-appindicator" = "latest"
 "dnf:tesseract"            = "latest"   # OCR engine behind capture-text.sh
 "dnf:tesseract-langpack-eng" = "latest"
 "dnf:wtype"                = "latest"   # text injector; COSMIC only, fails on GNOME

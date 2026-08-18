@@ -156,6 +156,15 @@ if has_schema "org.gnome.desktop.peripherals.keyboard"; then
       gnome-extensions enable "$SL_UUID" 2>/dev/null || true
   fi
 
+  # Tray icons. GNOME 45+ removed legacy tray support, so Seafile/Slack/Signal/
+  # 1Password have no indicator without this. Package comes from mise.linux.toml.
+  AI_UUID="appindicatorsupport@rgcjonas.gmail.com"
+  if [ -d "/usr/share/gnome-shell/extensions/$AI_UUID" ]; then
+    echo "==> GNOME: tray icon support (appindicator)"
+    command -v gnome-extensions >/dev/null &&
+      gnome-extensions enable "$AI_UUID" 2>/dev/null || true
+  fi
+
   # Tiling Shell — Rectangle-style snapping, installed from extensions.gnome.org.
   # Only cycle-layouts is set here: it ships unbound, and it is what switches
   # between halves / thirds / quarters. Everything else keeps its defaults,

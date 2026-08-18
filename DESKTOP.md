@@ -212,6 +212,24 @@ nothing to port — this is the Fedora-packaged GNOME extension instead.
 
 ---
 
+## Tray icons — AppIndicator
+
+GNOME 45+ removed legacy tray icon support outright. Seafile, Slack, Signal
+and 1Password all publish a tray indicator and simply have nowhere to put it
+without `gnome-shell-extension-appindicator`.
+
+This only bites on GNOME — COSMIC's panel has a native tray, so an app whose
+icon "disappeared" after switching desktops is almost always this rather than
+the app failing to start. Check both:
+
+```sh
+flatpak ps | grep -i seafile                      # is it even running?
+gnome-extensions info appindicatorsupport@rgcjonas.gmail.com | grep State
+```
+
+Seafile does not autostart on its own; `~/.config/autostart/com.seafile.Client.desktop`
+handles that.
+
 ## Window snapping — Tiling Shell
 
 The Rectangle equivalent. **Not** a tiling window manager — `enable-autotiling`

@@ -20,6 +20,8 @@ selectable at the GDM login screen, but these tools are not wired up for it.
 | `Super+Ctrl+I` | stay awake (blocks screen blank + auto-suspend) | caffeine |
 | `Super+Ctrl+V` | clipboard history | GPaste |
 | `Super+Space` | launcher — floating search box | Search Light |
+| `Super+←/→/↑/↓` | snap window into the active layout | Tiling Shell |
+| `Super+Ctrl+Space` | cycle layout (halves / thirds / quarters) | Tiling Shell |
 | `Super` | same search, fullscreen overview | GNOME built-in |
 | `Ctrl+Shift+Alt+R` | start/stop screen recording directly | GNOME built-in |
 
@@ -209,6 +211,28 @@ Omarchy's own version is just a flag file its Quickshell reads, so there was
 nothing to port — this is the Fedora-packaged GNOME extension instead.
 
 ---
+
+## Window snapping — Tiling Shell
+
+The Rectangle equivalent. **Not** a tiling window manager — `enable-autotiling`
+is `false`, so windows only move when you ask.
+
+**Use it:** `Super+←/→/↑/↓` snaps the focused window into the active layout.
+`Super+Ctrl+Space` cycles layouts, so the same arrows give halves, thirds or
+quarters depending on which is active. Dragging a window to a screen edge
+brings up the snap assistant. The panel indicator picks a layout directly and
+opens the layout editor for custom zones.
+
+Installed from extensions.gnome.org, so it auto-updates. Only `cycle-layouts`
+is set by `linux-desktop.sh` — it ships unbound. Everything else keeps
+upstream defaults.
+
+It takes over `Super+↑`/`Super+↓` from GNOME's own maximize/unmaximize. That's
+deliberate on its part: it saves the originals into its `overridden-settings`
+key and restores them if you disable the extension.
+
+Fedora packages `forge` and `pop-shell`, but both are real tiling WMs and
+impose a layout on every window — not what this is for.
 
 ## Launcher — Search Light
 

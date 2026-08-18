@@ -156,6 +156,18 @@ if has_schema "org.gnome.desktop.peripherals.keyboard"; then
       gnome-extensions enable "$SL_UUID" 2>/dev/null || true
   fi
 
+  # Tiling Shell — Rectangle-style snapping, installed from extensions.gnome.org.
+  # Only cycle-layouts is set here: it ships unbound, and it is what switches
+  # between halves / thirds / quarters. Everything else keeps its defaults,
+  # including enable-autotiling=false, which is what stops it behaving like a
+  # tiling WM.
+  TS_SCHEMA="$HOME/.local/share/gnome-shell/extensions/tilingshell@ferrarodomenico.com/schemas"
+  if [ -f "$TS_SCHEMA/gschemas.compiled" ]; then
+    echo "==> GNOME: Tiling Shell layout cycling on Super+Ctrl+Space"
+    gsettings --schemadir "$TS_SCHEMA" set org.gnome.shell.extensions.tilingshell \
+      cycle-layouts "['<Super><Control>space']"
+  fi
+
   # Caffeine stay-awake toggle, on the same chord Omarchy uses. show-indicator
   # is 'always' so the cup can be clicked ON; GNOME has no hover-to-reveal.
   CAFFEINE_UUID="caffeine@patapon.info"

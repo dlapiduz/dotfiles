@@ -86,23 +86,17 @@ fi
 # GNOME                                                                       #
 ###############################################################################
 
-# Read the schema list once instead of piping it into grep per check. With
-# `set -o pipefail`, `gsettings list-schemas | grep -q ...` reports the
-# pipeline as failed whenever grep -q matches early enough that gsettings is
-# still writing and takes SIGPIPE (exit 141) — which silently skipped this
-# whole block. Holding the list in a variable removes the pipeline.
+# Read the schema list once rather than piping into grep per check: under
+# pipefail, `gsettings list-schemas | grep -q` can fail with SIGPIPE (141) when
+# grep matches early, silently skipping this whole block.
 GNOME_SCHEMAS=""
 command -v gsettings >/dev/null 2>&1 && GNOME_SCHEMAS=$(gsettings list-schemas 2>/dev/null)
 
 has_schema() { case "$GNOME_SCHEMAS" in *"$1"*) return 0 ;; *) return 1 ;; esac; }
 
-# dconf keeps a SEPARATE database per profile, and the COSMIC session sets
-# DCONF_PROFILE=cosmic — so gsettings writes from a COSMIC session land in
-# ~/.config/dconf/cosmic, which GNOME never reads. Everything below appears to
-# succeed and then silently has no effect once you log into GNOME.
-#
-# Only the settings below are affected; the COSMIC block above writes plain
-# files under ~/.config/cosmic and is fine from either session.
+# dconf keeps a separate database per profile and COSMIC sets
+# DCONF_PROFILE=cosmic, so gsettings writes from there never reach GNOME.
+# See DESKTOP.md.
 if [ -n "${DCONF_PROFILE:-}" ]; then
   echo "==> WARNING: DCONF_PROFILE=${DCONF_PROFILE} — GNOME settings would be"
   echo "    written to ~/.config/dconf/${DCONF_PROFILE}, which GNOME does not read."
@@ -137,29 +131,17 @@ if has_schema "org.gnome.desktop.peripherals.keyboard"; then
   # Omarchy-style extras                                                      #
   #############################################################################
 
-  # Screenshot UI on the NuPhy's scissor key, which emits Super+Shift+4 (the
-  # macOS region-screenshot chord). GNOME ships this on Print only, and the
-  # NuPhy75 has no Print key — without this there is no way to take a
-  # screenshot at all.
-  #
-  # It must be spelled `dollar`, NOT `4`. Mutter matches accelerators by
-  # KEYSYM, and holding Shift over KEY_4 on a US layout produces `dollar`.
-  # '<Super><Shift>4' parses without error, appears correctly in gsettings,
-  # and never fires. Both dollar spellings are listed because GTK's parser
-  # treats the shift modifier on an already-shifted keysym inconsistently.
-  # Print is kept for keyboards that have it.
+  # Screenshot UI on the scissor key (Super+Shift+4); GNOME ships it on Print
+  # only, which this keyboard lacks. Must be spelled `dollar`, not `4` —
+  # Mutter matches by keysym and '<Super><Shift>4' silently never fires.
+  # See DESKTOP.md.
   echo "==> GNOME: screenshot UI on Super+Shift+4 (scissor key)"
   gsettings set org.gnome.shell.keybindings show-screenshot-ui \
     "['Print', '<Super>dollar', '<Super><Shift>dollar']"
 
-  # Search Light — GNOME's search floated as a centred box instead of the
-  # fullscreen overview; the nearest thing to Omarchy's Super+Space launcher.
-  # Installed separately by scripts/install-search-light.sh, so this only
-  # configures it when present.
-  #
-  # Super+Space ships bound to switch-input-source, which does nothing with a
-  # single input source configured. It's freed here but left on XF86Keyboard,
-  # so layout switching still has a key if a second source is ever added.
+  # Search Light launcher; installed by scripts/install-search-light.sh, so
+  # this only configures it when present. Super+Space is freed from
+  # switch-input-source but kept on XF86Keyboard.
   SL_UUID="search-light@icedman.github.com"
   SL_SCHEMA="$HOME/.local/share/gnome-shell/extensions/$SL_UUID/schemas"
   if [ -f "$SL_SCHEMA/gschemas.compiled" ]; then
@@ -174,14 +156,8 @@ if has_schema "org.gnome.desktop.peripherals.keyboard"; then
       gnome-extensions enable "$SL_UUID" 2>/dev/null || true
   fi
 
-  # Caffeine — the "stay awake" toggle. Omarchy's own version is just a flag
-  # file its Quickshell reads, so there is nothing to port; this extension is
-  # the GNOME equivalent and ships in the Fedora repos.
-  #
-  # Super+Ctrl+I is deliberately the same chord Omarchy binds to
-  # `omarchy toggle idle`. show-indicator=always because, unlike Omarchy's bar,
-  # GNOME has no hover-to-reveal for hidden indicators — 'only-active' would
-  # leave no way to click it ON.
+  # Caffeine stay-awake toggle, on the same chord Omarchy uses. show-indicator
+  # is 'always' so the cup can be clicked ON; GNOME has no hover-to-reveal.
   CAFFEINE_UUID="caffeine@patapon.info"
   if has_schema "org.gnome.shell.extensions.caffeine"; then
     echo "==> GNOME: caffeine (stay awake on Super+Ctrl+I)"
@@ -194,10 +170,8 @@ if has_schema "org.gnome.desktop.peripherals.keyboard"; then
     gsettings set org.gnome.shell.extensions.caffeine toggle-shortcut "['<Super><Control>i']"
   fi
 
-  # OCR capture on Super+Ctrl+T. Omarchy uses Super+Ctrl+PrtScr, but the NuPhy75
-  # has no Print key, so the chord moved to a letter.
-  # GNOME custom shortcuts are a list of dconf paths plus a child schema per
-  # entry, so the path has to be registered in the list before its keys exist.
+  # OCR capture. GNOME custom shortcuts are a list of dconf paths plus a child
+  # schema per entry, so the path must be registered before its keys exist.
   OCR_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/capture-text.sh"
   if [ -x "$OCR_SCRIPT" ]; then
     echo "==> GNOME: bind capture-text.sh to Super+Ctrl+T"

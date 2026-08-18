@@ -2,30 +2,17 @@
 #
 # Select a screen region, OCR it, and put the text on the clipboard.
 #
-# This is Omarchy's `omarchy capture text` (Super + Ctrl + PrtScr) ported off
-# Hyprland. Omarchy pipes slurp -> grim -> tesseract -> wl-copy. Neither slurp
-# nor grim works under GNOME — slurp needs wlr-layer-shell, grim needs a
-# screencopy protocol, and Mutter implements neither — so the capture step is
-# replaced and the OCR half is kept verbatim.
+# Omarchy's `omarchy capture text` ported off Hyprland: same
+# tesseract -> wl-copy half, different capture step. slurp and grim need
+# wlr-layer-shell and a screencopy protocol, and Mutter has neither, so GNOME
+# goes through xdg-desktop-portal instead. Do NOT reach for
+# org.gnome.Shell.Screenshot — it introspects fine and refuses every call.
+# See DESKTOP.md.
 #
-# On GNOME the capture goes through xdg-desktop-portal. The more direct
-# org.gnome.Shell.Screenshot D-Bus interface is introspectable but refuses to
-# run: both Screenshot and ScreenshotArea answer
-#
-#   GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: ... is not allowed
-#
-# for any caller GNOME does not consider trusted (this is deliberate, since
-# GNOME 45). org.freedesktop.portal.Screenshot with interactive=true is the
-# supported route: it raises GNOME's own screenshot UI, the user picks the
-# region there, and the portal hands back a URI.
-#
-# Bind it to a key in GNOME Settings > Keyboard > Custom Shortcuts, or let
-# `mise run linux-desktop` do it.
+# Bound to a key by `mise run linux-desktop`.
 #
 # The COSMIC branch is the literal Omarchy pipeline and stays dormant unless
-# grim and slurp are installed (`sudo dnf install grim slurp`) — cosmic-comp
-# does implement layer-shell and ext-image-copy-capture, which Fedora's grim
-# 1.5.0 speaks.
+# grim and slurp are installed.
 
 set -uo pipefail
 
@@ -35,14 +22,9 @@ TMP=$(mktemp -t capture-text-XXXXXX.png)
 PORTAL_FILE=""
 cleanup() {
   rm -f "$TMP"
-  # xdg-desktop-portal-gnome answers with ~/Pictures/Screenshot.png — a fixed
-  # path it overwrites on every request, not a curated file. Removing it keeps
-  # an OCR grab from leaving a 3 MB PNG behind each time. Deleting costs
-  # nothing even in the worst case: the portal had already overwritten whatever
-  # was at that path before handing it to us.
-  #
-  # GNOME's own screenshot UI is unaffected — it writes timestamped files into
-  # ~/Pictures/Screenshots/ instead.
+  # The portal answers with ~/Pictures/Screenshot.png, a fixed path it
+  # overwrites per request rather than a curated file. GNOME's own screenshot
+  # UI is unaffected; that writes into ~/Pictures/Screenshots/.
   [[ -n $PORTAL_FILE ]] && rm -f "$PORTAL_FILE"
 }
 trap cleanup EXIT

@@ -78,47 +78,26 @@
 "dnf:lksctp-tools-devel"  = "latest"
 
 # --- 1Password desktop app (native rpm, NOT flatpak) ---
-# The Flatpak build is sandboxed out of two things this setup depends on:
-# per 1Password's own docs you "won't be able to unlock 1Password or 1Password
-# CLI with system authentication" and "won't be able to use the SSH agent".
-# That breaks `op read` in ~/.ansible/vault_pass (homelab) and the github.com
-# IdentityAgent in home/sshconfig. So it's the rpm here, not a flatpak: entry.
+# The flatpak build is sandboxed out of system-auth unlock and the SSH agent,
+# which breaks `op read` in ~/.ansible/vault_pass and the github.com
+# IdentityAgent in home/sshconfig.
 #
-# ⚠️ Needs 1Password's yum repo, which mise cannot add. `mise run 1password`
-# (scripts/install-1password.sh) does this for you, verifying the signing key
-# fingerprint before trusting the repo. To do it by hand instead — otherwise
-# the packages step fails with "no match for argument: 1password":
-#   sudo rpm --import https://downloads.1password.com/linux/keys/1password.asc
-#   sudo tee /etc/yum.repos.d/1password.repo <<'REPO'
-#   [1password]
-#   name=1Password Stable Channel
-#   baseurl=https://downloads.1password.com/linux/rpm/stable/$basearch
-#   enabled=1
-#   gpgcheck=1
-#   repo_gpgcheck=1
-#   gpgkey="https://downloads.1password.com/linux/keys/1password.asc"
-#   REPO
-#
-# No apt: counterpart — Debian needs 1Password's own apt repo; add by hand.
+# Needs 1Password's own yum repo, which mise cannot add: run `mise run
+# 1password` first. Debian needs the equivalent apt repo, added by hand.
 "dnf:1password"           = "latest"
 
 # --- desktop utilities (GNOME) ---
-# Ported from Omarchy's defaults; see scripts/capture-text.sh and README.
-# GNOME-only by choice. The Omarchy originals are grim + slurp, which need
-# wlr-layer-shell and a wlr-screencopy-style protocol that Mutter does not
-# implement — the capture script uses the xdg-desktop-portal Screenshot API.
-"dnf:gnome-shell-extension-caffeine" = "latest"  # stay-awake toggle in the top bar
+# Ported from Omarchy; see DESKTOP.md. GNOME-only by choice.
+"dnf:gnome-shell-extension-caffeine" = "latest"  # stay-awake toggle
 "dnf:tesseract"            = "latest"   # OCR engine behind capture-text.sh
 "dnf:tesseract-langpack-eng" = "latest"
-"dnf:wtype"                = "latest"   # voxtype's preferred text injector (COSMIC only)
-"dnf:ydotool"              = "latest"   # the injector that actually works under GNOME
-"dnf:zbar"                 = "latest"   # QR decoding, Omarchy's capture QR equivalent
-"dnf:swappy"               = "latest"   # screenshot annotator; Fedora's stand-in for satty
+"dnf:wtype"                = "latest"   # text injector; COSMIC only, fails on GNOME
+"dnf:ydotool"              = "latest"   # the injector that works under GNOME
+"dnf:zbar"                 = "latest"   # QR decoding
+"dnf:swappy"               = "latest"   # screenshot annotator
 
-# NOTE: voxtype (local dictation) is NOT here — it ships as a signed RPM from
-# GitHub rather than any Fedora repo, so it stays a documented manual step.
-# See README. gpu-screen-recorder is likewise unpackaged; GNOME's built-in
-# recorder (Ctrl+Shift+Alt+R) covers it.
+# Not packaged for Fedora: voxtype (signed rpm from GitHub) and
+# gpu-screen-recorder (GNOME's built-in recorder covers it). See DESKTOP.md.
 
 # --- GUI apps (flatpak), mirroring the macOS casks ---
 # mise installs these with `flatpak install --system`, which needs polkit

@@ -4,22 +4,16 @@
 #
 # Run with: mise run search-light
 #
-# Search Light floats GNOME's own search widget as a centred box instead of
-# taking over the screen with the overview — the closest thing GNOME has to
-# Omarchy's Super+Space launcher. It reuses GNOME's search backend, so results
-# are identical to pressing Super; only the presentation changes.
+# Floats GNOME's own search widget as a centred box instead of the fullscreen
+# overview — the closest thing to Omarchy's Super+Space launcher.
 #
-# Why source and not extensions.gnome.org: the published build stops at GNOME
-# 49. Upstream merged GNOME 50 support in March 2026 ("Add GNOME 50 support",
-# PR #154) and metadata.json declares ["48","49","50"], but that release has
-# not cleared review. Check whether the published build has caught up before
-# reaching for this script:
+# Source install because the published build on extensions.gnome.org stops at
+# GNOME 49; upstream merged 50 support but it has not cleared review. That
+# means no auto-updates — re-run this to update. Check whether the website has
+# caught up (if so, install from there instead):
 #
 #   curl -s "https://extensions.gnome.org/extension-info/?uuid=search-light@icedman.github.com&shell_version=50" \
 #     | python3 -c 'import json,sys; print(sorted(json.load(sys.stdin)["shell_version_map"]))'
-#
-# If 50 appears there, install it from the website instead and get automatic
-# updates. A source install has none — re-run this to update.
 #
 set -uo pipefail
 

@@ -4,24 +4,10 @@
 #
 # Run with: mise run 1password
 #
-# Why not `flatpak:com.onepassword.OnePassword` in mise.linux.toml, like every
-# other GUI app here: the sandboxed builds cannot expose the SSH agent socket
-# to the host, and cannot do CLI integration. Upstream states this plainly —
-# with Flatpak or Snap you lose "the ability to unlock 1Password CLI with
-# system authentication" and cannot use the SSH agent at all.
-#
-# That breaks two things this repo depends on:
-#
-#   home/sshconfig      its github.com IdentityAgent blocks are gated on a
-#                       1Password agent socket existing. Under Flatpak none
-#                       ever appears, so git falls back to on-disk keys and
-#                       pushes fail with "Permission denied (publickey)".
-#   op (mise-global)    needs "Integrate with 1Password CLI" in the desktop
-#                       app, which the sandbox does not offer, so `op` cannot
-#                       use the app session at all.
-#
-# The repo is third-party (1Password's own), like the ghostty COPR. Key
-# fingerprint is pinned below and checked before the repo is trusted.
+# Not a flatpak: the sandboxed build cannot expose the SSH agent socket or do
+# CLI integration, which breaks the github.com IdentityAgent in home/sshconfig
+# and `op`. Third-party repo (1Password's own), like the ghostty COPR; the key
+# fingerprint is pinned below and verified before the repo is trusted.
 #
 set -uo pipefail
 

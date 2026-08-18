@@ -230,6 +230,19 @@ GNOME still honours the old XML slideshow format, but that bakes the file list
 into the XML and has to be regenerated whenever the folder changes, which is
 why this re-reads the directory on each run instead.
 
+**Images narrower than 2560px are skipped.** This display is 3840x2160, and a
+1080p image upscaled 2x looks soft however good the source is — which reads as
+a bad wallpaper rather than a resolution problem. Files are kept, just not
+picked. Change the bar with `WALLPAPER_MIN_WIDTH`, or set it to `0` to use
+everything:
+
+```sh
+WALLPAPER_MIN_WIDTH=0 mise run wallpaper
+```
+
+If the threshold excludes *every* image the script ignores it rather than
+failing, so a too-high value can't leave you with no wallpaper.
+
 **AVIF files will not work.** Fedora ships no avif GdkPixbuf loader, so GNOME
 renders a grey screen with no error — the script filters them out rather than
 letting that happen silently. ImageMagick can't read them either (no decode

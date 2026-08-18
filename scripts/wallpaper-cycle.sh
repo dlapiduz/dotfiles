@@ -20,6 +20,11 @@ set -uo pipefail
 
 WALLPAPER_DIR="${WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
 UNIT_DIR="$HOME/.config/systemd/user"
+
+# Skip images narrower than this. A 1920x1080 image upscaled onto a 3840x2160
+# display looks soft no matter how good the source is, and that reads as "bad
+# wallpaper" rather than "wrong resolution". Set to 0 to use everything.
+MIN_WIDTH="${WALLPAPER_MIN_WIDTH:-2560}"
 INTERVAL="30m"
 ACTION="set"
 
@@ -44,8 +49,23 @@ set_wallpaper() {
   # Only formats GdkPixbuf can actually load. AVIF is deliberately excluded:
   # Fedora ships no avif pixbuf loader, so GNOME renders a grey screen and
   # gives no error. Convert those to jpg first (ffmpeg reads them).
-  mapfile -t images < <(find "$WALLPAPER_DIR" -type f \
+  mapfile -t candidates < <(find "$WALLPAPER_DIR" -type f \
     \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) | sort)
+
+  # Drop anything too small for the display. `identify` comes from ImageMagick;
+  # without it the filter is skipped rather than blocking the whole run.
+  images=()
+  if [ "$MIN_WIDTH" -gt 0 ] && command -v identify >/dev/null 2>&1; then
+    for f in "${candidates[@]}"; do
+      w=$(identify -format '%w' "$f[0]" 2>/dev/null) || continue
+      [ -n "$w" ] && [ "$w" -ge "$MIN_WIDTH" ] && images+=("$f")
+    done
+    # Never leave the user with nothing: if the bar is too high for every
+    # image, ignore it rather than failing.
+    [ "${#images[@]}" -eq 0 ] && images=("${candidates[@]}")
+  else
+    images=("${candidates[@]}")
+  fi
 
   [ "${#images[@]}" -gt 0 ] || { echo "no usable images in $WALLPAPER_DIR" >&2; exit 1; }
 

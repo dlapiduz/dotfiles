@@ -10,18 +10,23 @@
 [tools]
 # Keep python on a recent patch release: older python-build-standalone builds
 # predate GitHub artifact attestations and mise rejects them.
-python = "3.12.13"
-ruby   = "3.3.5"
-node   = "26.0.0"
-go     = "1.26.3"
-erlang = "28.5"
-elixir = "1.19.5"
-uv     = "0.12.1"
-direnv = "2.34.0"
+python = "3.14.7"
+ruby   = "4.0.6"
+node   = "26.7.0"
+go     = "1.26.6"
+erlang = "29.0"
+elixir = "1.20.3"
+uv     = "0.12.5"
+direnv = "2.37.1"
 
 # opencode ships a standalone binary; aws-cdk is npm and uses the node above.
-opencode        = "1.15.10"
-"npm:aws-cdk"   = "2.1124.1"
+opencode        = "1.18.18"
+# NOT 3.0.0. That version exists on npm and is the highest number there, so a
+# naive "bump to newest" picks it — but upstream deprecated it on publish
+# ("This version was published accidentally. Please use 2.x.x instead") and the
+# `latest` dist-tag still points into the 2.x line. Follow the tag, not the
+# version sort.
+"npm:aws-cdk"   = "2.1138.0"
 
 # Claude Code. A standalone binary (aqua:anthropics/claude-code), not an npm
 # package, so it isn't tied to a language runtime. Deliberately unpinned: it
@@ -32,11 +37,11 @@ opencode        = "1.15.10"
 claude = "latest"
 
 # Self-contained CLI binaries. Update with `mise upgrade`, not `brew upgrade`.
-gh       = "2.92.0"
-hugo     = "0.161.1"
-awscli   = "2.34.53"
+gh       = "2.97.0"
+hugo     = "0.165.0"
+awscli   = { version = "2.36.27", symlink_bins = "true" }
 git-lfs  = "3.7.1"
-tmux     = "3.6b"
+tmux     = "3.7b"
 
 # Interactive shell tools, lifted from Omarchy's default set. All are single
 # static binaries, so mise installs them identically on macOS and Fedora and
@@ -77,7 +82,7 @@ terraform = "1.15.8"
 #
 # Needs "Integrate with 1Password CLI" enabled in the desktop app's Developer
 # settings; without it `op` prompts for a full sign-in every invocation.
-"1password-cli" = "2.38.1"
+1password-cli = "2.39.0"
 
 # NOTE: mise's `core:rust` backend does not install Rust — it symlinks its
 # install dir to ~/.cargo/bin, delegating to rustup. Keep rustup installed;

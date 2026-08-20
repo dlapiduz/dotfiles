@@ -102,6 +102,12 @@
 "dnf:zbar"                 = "latest"   # QR decoding
 "dnf:swappy"               = "latest"   # screenshot annotator
 
+# Mail. The native rpm rather than the Flathub build: Thunderbird wants to talk
+# to the system keyring and to register as the default mailto: handler, and the
+# flatpak needs extra portal plumbing for both. No macOS counterpart declared —
+# there is a brew-cask:thunderbird if that box ever wants it.
+"dnf:thunderbird"          = "latest"
+
 # Not packaged for Fedora: voxtype (signed rpm from GitHub) and
 # gpu-screen-recorder (GNOME's built-in recorder covers it). See DESKTOP.md.
 
@@ -117,6 +123,10 @@
 "flatpak:com.slack.Slack"             = "latest"
 "flatpak:org.signal.Signal"           = "latest"
 "flatpak:com.seafile.Client"          = "latest"
+# Installed on the Fedora box but previously undeclared, same drift the GNOME
+# extensions had. Drop either line if you don't want it on every machine.
+"flatpak:com.bambulab.BambuStudio"    = "latest"
+"flatpak:org.localsend.localsend_app" = "latest"
 # 1password is NOT here — it needs the native rpm; see the dnf: block above.
 
 # No Linux counterpart for these macOS casks:

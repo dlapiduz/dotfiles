@@ -89,6 +89,7 @@ dotfiles → set login shell → write macOS defaults → install tools → run 
 | `mise upgrade` | Update mise-managed tools |
 | `mise run macos` | macOS tweaks that need sudo |
 | `mise run linux-desktop` | Key repeat + energy settings for COSMIC/GNOME |
+| `mise run gnome-bootstrap` | Install + enable the GNOME extension set |
 | `mise run ghostty` | Install Ghostty on Linux (not packaged; see below) |
 | `mise run fonts` | Install MesloLGS NF fonts for powerlevel10k |
 
@@ -108,6 +109,7 @@ scripts/
   restart-affected-apps.sh   # post-defaults hook
   omz-sparse-checkout.sh     # post-repos hook
   install-fonts.sh           # MesloLGS NF
+  gnome-bootstrap.sh         # GNOME extensions: install + enable, one list
 ```
 
 Dotfiles are **symlinked**, so editing `~/.zshrc` edits `home/zshrc` here and
@@ -305,8 +307,27 @@ together mostly do. These are **GNOME-only by choice** — see the caveat below.
 | screenshot | grim + tensaku | GNOME built-in | `PrtScr` |
 | screen record | gpu-screen-recorder | GNOME built-in | `Ctrl+Shift+Alt+R` |
 
-Packages come from `mise.linux.toml`; the caffeine and keybinding settings are
+Non-extension packages come from `mise.linux.toml`; the keybinding settings are
 applied by `mise run linux-desktop` along with everything above.
+
+**GNOME extensions are not in `mise.linux.toml`.** Only some of them are dnf
+packages — Tiling Shell comes from extensions.gnome.org and Search Light is
+built from source — and a `dnf:` entry installs an extension without enabling
+it, which leaves the desktop subtly wrong with nothing reporting an error.
+`scripts/gnome-bootstrap.sh` owns the whole set instead, install and enable
+together, from one list at the top of the file:
+
+```sh
+mise run gnome-bootstrap
+```
+
+The bootstrap task depends on it, so `mise bootstrap` picks it up too. It
+splits into two phases because only one of them is portable: installing works
+anywhere, including over SSH, but **enabling needs a live GNOME session** —
+`gnome-extensions enable` from outside one writes the UUID into
+`enabled-extensions` and gnome-shell prunes it again at startup. Run over SSH
+it installs everything and tells you to re-run inside GNOME, rather than
+claiming success for something that silently reverts.
 
 ### Why the capture script exists
 

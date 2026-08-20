@@ -195,11 +195,20 @@ run = "bash scripts/install-1password.sh"
 description = "Install the Search Light GNOME extension (Super+Space launcher; source-only until it clears review for GNOME 50)"
 run = "bash scripts/install-search-light.sh"
 
+[tasks.gnome-bootstrap]
+description = "Install and enable the GNOME extension set (dnf, extensions.gnome.org and source, in one list)"
+run = "bash scripts/gnome-bootstrap.sh"
+
 [tasks.fonts]
 description = "Install the MesloLGS Nerd Font patched fonts used by powerlevel10k"
 run = "bash scripts/install-fonts.sh"
 
 # Runs at the end of `mise bootstrap` (step 10).
+#
+# gnome-bootstrap self-skips on macOS and on any box without gnome-shell, so it
+# is safe here. On a GNOME box reached over SSH it installs the extensions and
+# then tells you to re-run it from inside the session to enable them — see the
+# two-phase note at the top of the script.
 [tasks.bootstrap]
 description = "Final setup steps after bootstrap"
-depends = ["fonts"]
+depends = ["fonts", "gnome-bootstrap"]

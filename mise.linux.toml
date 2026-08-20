@@ -88,11 +88,13 @@
 
 # --- desktop utilities (GNOME) ---
 # Ported from Omarchy; see DESKTOP.md. GNOME-only by choice.
-"dnf:gnome-shell-extension-caffeine" = "latest"  # stay-awake toggle
-# GNOME 45+ dropped legacy tray icons outright. Without this, Seafile, Slack,
-# Signal and 1Password have nowhere to put their indicator. COSMIC's panel has
-# a native tray, so this is only needed on the GNOME side.
-"dnf:gnome-shell-extension-appindicator" = "latest"
+#
+# GNOME *extensions* are deliberately NOT declared here. Only some of them are
+# dnf packages — Tiling Shell comes from extensions.gnome.org and Search Light
+# is built from source — and installing one without enabling it leaves the
+# desktop subtly wrong with no error. scripts/gnome-bootstrap.sh owns the whole
+# set, install and enable together; `mise run gnome-bootstrap`, which the
+# bootstrap task depends on.
 "dnf:tesseract"            = "latest"   # OCR engine behind capture-text.sh
 "dnf:tesseract-langpack-eng" = "latest"
 "dnf:wtype"                = "latest"   # text injector; COSMIC only, fails on GNOME

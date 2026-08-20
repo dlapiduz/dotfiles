@@ -296,8 +296,9 @@ quarters depending on which is active. Dragging a window to a screen edge
 brings up the snap assistant. The panel indicator picks a layout directly and
 opens the layout editor for custom zones.
 
-Installed from extensions.gnome.org, so it auto-updates. Only `cycle-layouts`
-is set by `linux-desktop.sh` — it ships unbound. Everything else keeps
+Installed by `mise run gnome-bootstrap` from extensions.gnome.org, so it
+auto-updates. Only `cycle-layouts` is set by `linux-desktop.sh` — it ships
+unbound. Everything else keeps
 upstream defaults.
 
 It takes over `Super+↑`/`Super+↓` from GNOME's own maximize/unmaximize. That's
@@ -342,6 +343,8 @@ Fedora's repos and are the obvious choice on Hyprland, but both draw via
 
 **Use it:** `Super+Ctrl+V` for the history, pick an entry, then paste normally.
 
+- Installed and enabled by `mise run gnome-bootstrap` (dnf package
+  `gnome-shell-extension-gpaste`, which pulls `gpaste-ui` and the daemon)
 - 100 entries, saved across reboots
 - CLI: `gpaste-client history`, `gpaste-client add <text>`
 - Daemon: `systemctl --user status org.gnome.GPaste.service`
@@ -412,8 +415,23 @@ Wayland that means logging out and back in.
 
 ```sh
 mise run bootstrap        # packages, incl. all of the dnf ones above
-mise run linux-desktop    # RUN THIS FROM INSIDE GNOME (see dconf trap)
+mise run gnome-bootstrap  # extensions: install + enable  (INSIDE GNOME)
+mise run linux-desktop    # settings + keybindings        (INSIDE GNOME)
 ```
 
-Then the manual steps: `mise run search-light`, install voxtype (signed
-RPM from GitHub, not in any Fedora repo) and remap the cat key to F19.
+Both of the last two must run **from inside a GNOME session**, for two
+different reasons: `linux-desktop` because of the dconf-per-session trap, and
+`gnome-bootstrap` because gnome-shell prunes UUIDs it doesn't know out of
+`enabled-extensions` at startup. Run `gnome-bootstrap` over SSH and it will
+install everything, then decline the enable half and say so.
+
+Order matters: `gnome-bootstrap` installs the extensions, `linux-desktop`
+configures them, and it skips any that aren't there yet.
+
+The extension set — caffeine, appindicator, GPaste, Tiling Shell, Search Light
+— lives in one list at the top of `scripts/gnome-bootstrap.sh`, regardless of
+whether a given one is a dnf package, an extensions.gnome.org download, or a
+source build. Add a row there and both machines converge.
+
+Still manual afterwards: install voxtype (signed RPM from GitHub, not in any
+Fedora repo) and remap the cat key to F19.

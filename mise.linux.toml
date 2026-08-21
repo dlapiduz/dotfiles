@@ -123,6 +123,7 @@
 "flatpak:com.slack.Slack"             = "latest"
 "flatpak:org.signal.Signal"           = "latest"
 "flatpak:com.seafile.Client"          = "latest"
+"flatpak:md.obsidian.Obsidian"        = "latest"
 # Installed on the Fedora box but previously undeclared, same drift the GNOME
 # extensions had. Drop either line if you don't want it on every machine.
 "flatpak:com.bambulab.BambuStudio"    = "latest"

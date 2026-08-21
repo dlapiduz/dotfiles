@@ -27,6 +27,7 @@
 "brew-cask:whatsapp"        = "latest"
 "brew-cask:claude"                 = "latest"
 "brew-cask:seafile-client"         = "latest"
+"brew-cask:obsidian"                = "latest"
 
 # NOT MANAGED HERE — mise can't resolve these casks, and a single unresolvable
 # cask aborts the whole packages step. Install them by hand:

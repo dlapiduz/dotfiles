@@ -59,6 +59,16 @@ EXTENSIONS=(
   # and the GNOME 50 support upstream merged has not cleared review, so this
   # one does not auto-update — re-run to update it.
   "search-light@icedman.github.com|script|scripts/install-search-light.sh"
+
+  # Tailscale toggle + status in Quick Settings, for the dnf:tailscale in
+  # mise.linux.toml. This fork (alexjfinch), not the original (joaophi) it's
+  # forked from — the original's last published build stops at GNOME 48,
+  # this one tracks current shell versions.
+  #
+  # Toggling from the panel needs, by hand, one-time:
+  #   sudo tailscale set --operator=$USER
+  # without it every toggle re-prompts for a password.
+  "tailscale-gnome-qs@tailscale-qs.github.io|ego|"
 )
 
 say()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }

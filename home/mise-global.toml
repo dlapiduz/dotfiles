@@ -88,5 +88,5 @@ terraform = "1.15.8"
 # install dir to ~/.cargo/bin, delegating to rustup. Keep rustup installed;
 # `rustup update` is what actually changes the version. This pin only records
 # intent.
-rust = "1.97.1"
+rust = "1.100.0"
 yarn = "latest"

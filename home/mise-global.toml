@@ -37,7 +37,7 @@ opencode        = "1.18.18"
 claude = "latest"
 
 # Self-contained CLI binaries. Update with `mise upgrade`, not `brew upgrade`.
-gh       = "2.97.0"
+gh       = "2.98.0"
 hugo     = "0.165.0"
 awscli   = { version = "2.36.27", symlink_bins = "true" }
 git-lfs  = "3.7.1"
@@ -57,11 +57,14 @@ fd         = "10.4.2"   # find with a sane interface
 bat        = "0.26.1"   # cat with syntax highlighting; also colours man pages
 lazygit    = "0.64.1"   # git TUI
 lazydocker = "0.25.2"   # docker/podman TUI
-btop       = "1.4.7"    # resource monitor
+btop       = { version = "1.4.7", os = ["linux"] }  # resource monitor; aqua ships Linux builds only
 
-# tldr: community cheat sheets. The registry has no plain `tldr` entry — this
-# is tealdeer, the Rust client, which installs the `tldr` binary itself.
-tealdeer   = "1.8.1"
+# tldr: community cheat sheets. This is tealdeer, the Rust client, which
+# installs the `tldr` binary itself. Named by its full aqua backend because
+# mise's registry has no `tealdeer` shortname — the only tldr client it lists
+# is `tlrc`, a different implementation. The backend spec resolves identically
+# on macOS and Fedora, so this needs no per-OS branch.
+"aqua:tealdeer-rs/tealdeer" = "1.8.1"
 
 # Terraform. Previously unmanaged, which let the machines drift apart while all
 # driving the SAME shared MinIO state for the homelab: the Mac had 1.15.4 from
@@ -90,3 +93,4 @@ terraform = "1.15.8"
 # intent.
 rust = "1.100.0"
 yarn = "latest"
+herdr = "latest"

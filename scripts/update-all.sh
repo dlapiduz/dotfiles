@@ -69,6 +69,12 @@ case "${1:-}" in
   *) echo "unknown argument: $1" >&2; exit 1 ;;
 esac
 
+# One run at a time, so a manual run can't collide with the timer. -o keeps
+# children from inheriting the lock and holding it after this script is gone.
+if [ -z "${UPDATE_ALL_LOCKED:-}" ]; then
+  UPDATE_ALL_LOCKED=1 exec flock -n -o -E 75 "${XDG_RUNTIME_DIR:-/tmp}/update-all.lock" "$SELF"
+fi
+
 # Steps can run in the background, so failures are recorded in a file rather
 # than a variable, and output is held back to keep each step's log together.
 tmp=$(mktemp -d) || exit 1
@@ -113,7 +119,11 @@ update_dnf() {
     dnf -y upgrade --refresh
 }
 
-update_flatpak_system() { sudo -n flatpak update --system --noninteractive -y; }
+# flatpak wants a session bus even for --system. sudo drops the user's, and with
+# no display (timer, ssh) it can't start one: "Cannot autolaunch D-Bus".
+update_flatpak_system() {
+  sudo -n dbus-run-session -- flatpak update --system --noninteractive -y
+}
 
 # Skips apps installed from a file:// remote. Those are local builds (Postio),
 # where "update" can mean going back to an older one, which flatpak refuses,

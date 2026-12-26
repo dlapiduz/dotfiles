@@ -98,6 +98,8 @@ dotfiles → set login shell → write macOS defaults → install tools → run 
 | `mise ls` | Show global tool versions |
 | `mise use -g node@24` | Change a global tool version |
 | `mise upgrade` | Update mise-managed tools |
+| `mise run update` | Linux: pull dotfiles, then update dnf, flatpak and mise (`-- --install` makes it daily) |
+| `mise run sync-src -- user@host` | Clone missing repos and fast-forward clean ones in `~/src` on both machines |
 | `mise run macos` | macOS tweaks that need sudo |
 | `mise run linux-desktop` | Key repeat + energy settings for COSMIC/GNOME |
 | `mise run gnome-bootstrap` | Install + enable the GNOME extension set |

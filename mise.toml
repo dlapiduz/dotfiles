@@ -199,6 +199,14 @@ run = "bash scripts/install-osquery.sh"
 description = "Add Microsoft's rpm repo and install VS Code from it, so `code` is a real binary on $PATH (the flatpak's entry point is a sandboxed wrapper)"
 run = "bash scripts/install-vscode.sh"
 
+[tasks.update]
+description = "Update dotfiles, dnf, flatpak and mise now; --install runs it daily from a systemd timer"
+run = "bash scripts/update-all.sh"
+
+[tasks.sync-src]
+description = "Clone missing repos and fast-forward clean ones in ~/src, here and on another machine (user@host, --dry-run)"
+run = "bash scripts/sync-src.sh"
+
 [tasks.search-light]
 description = "Install the Search Light GNOME extension (Super+Space launcher; source-only until it clears review for GNOME 50)"
 run = "bash scripts/install-search-light.sh"

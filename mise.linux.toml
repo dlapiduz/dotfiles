@@ -104,15 +104,8 @@
 # the latter prints a login URL to auth the device into your tailnet.
 "dnf:tailscale"           = "latest"
 
-# --- osquery (Fleet agent) ---
-# Not in Fedora's repos; comes from osquery's own rpm repo, which mise cannot
-# add — run `mise run osquery` first. That task also writes the enrollment
-# flags and the enroll secret, which is the part that actually matters:
-# installing the package alone leaves osqueryd running against no server.
-#
-# Declared here so updates flow with everything else once the repo exists,
-# the same arrangement as dnf:1password above.
-"dnf:osquery"             = "latest"
+# osquery is not declared: Fleet is off for now. `mise run osquery` still adds
+# its repo, installs it and enrolls the machine if that changes.
 
 # --- Visual Studio Code ---
 # Native rpm from Microsoft's own repo, not the Flathub build, so that `code`
@@ -122,7 +115,7 @@
 # the mise shims from home/mise-global.toml.
 #
 # Needs Microsoft's yum repo, which mise cannot add: run `mise run vscode`
-# first, the same arrangement as dnf:1password and dnf:osquery above.
+# first, the same arrangement as dnf:1password above.
 # macOS gets brew-cask:visual-studio-code, whose shim covers the CLI there.
 "dnf:code"                = "latest"
 

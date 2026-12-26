@@ -15,7 +15,7 @@ selectable at the GDM login screen, but these tools are not wired up for it.
 | Key | Does | Provided by |
 | --- | --- | --- |
 | **scissor** (`Super+Shift+4`) | screenshot UI — region, window, or screen; also screen recording | GNOME built-in |
-| **cat** (`F19`) — *hold* | dictate: speak, release, text appears at the cursor | voxtype |
+| **dictate** | speak; text appears at the cursor | voxtype |
 | `Super+Ctrl+T` | OCR a region → text on clipboard | `scripts/capture-text.sh` |
 | `Super+Ctrl+I` | stay awake (blocks screen blank + auto-suspend) | caffeine |
 | `Super+Ctrl+V` | clipboard history | GPaste |
@@ -25,19 +25,45 @@ selectable at the GDM login screen, but these tools are not wired up for it.
 | `Super` | same search, fullscreen overview | GNOME built-in |
 | `Ctrl+Shift+Alt+R` | start/stop screen recording directly | GNOME built-in |
 
+The dictation key differs per keyboard, because it has to be a physical key
+that GNOME does not already claim. **There are two ways to bind it, and the
+built-in keyboard needs the second one:**
+
+| Keyboard | Key | Bound by | Behaviour |
+| --- | --- | --- | --- |
+| NuPhy75 | **cat**, remapped to F19 in the keyboard's own software | voxtype, `[hotkey] key = "F19"` | hold to talk |
+| built-in laptop | **star** (`KEY_BOOKMARKS`, in the F12 position) | GNOME, `XF86Favorites` → `voxtype record toggle` | press to start, press to stop |
+
+voxtype's own evdev listener **cannot see the star key** — it only opens devices
+that look like full keyboards, and that key is delivered by a sparse ACPI device
+it skips. So on the built-in keyboard `[hotkey] enabled = false`, and GNOME
+drives it through a custom keybinding instead (set by `linux-desktop.sh`, the
+same mechanism as the OCR shortcut). See [the device
+trap](#the-trap-that-actually-bit-voxtype-cannot-see-every-keyboard).
+
+Check which path is live:
+
+```sh
+journalctl --user -u voxtype | grep -E "Listening for|hotkey disabled"
+gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings
+```
+
 The NuPhy75 has no `PrtScr` or `ScrollLock`, which is why nothing lives there.
 The scissor key emits `Super+Shift+4` (the macOS region-screenshot chord) — that
-is firmware, not something configured here. The cat key must be **remapped to
-F19** in the keyboard's own software for dictation to work.
+is firmware, not something configured here.
 
-`Print`, `Shift+Print` and `Alt+Print` still work if you ever plug in a keyboard
-that has those keys.
+`Print`, `Shift+Print` and `Alt+Print` work on any keyboard that has those keys,
+including the built-in one — the binding keeps `Print` alongside the scissor
+chord for exactly that reason.
 
-### Why F19 and not F13
+### Picking a key: check the keysym, not the name
 
-F13 is a trap. It looks free — nothing in dconf mentions it — but it fires
-GNOME Settings, because the binding is written in terms of a *keysym*, not the
-key:
+Both keys above were chosen the same way, and the rule generalises: **GNOME
+binds keysyms, not physical keys.** A key is only safe if its *keysym* is
+claimed by nothing.
+
+F13 is the cautionary case. It looks free — nothing in dconf mentions it — but
+it fires GNOME Settings, because the binding is written in terms of a keysym:
 
 ```
 cat key → KEY_F13 (183) → xkb <FK13> → XF86Tools → media-keys
@@ -46,8 +72,21 @@ cat key → KEY_F13 (183) → xkb <FK13> → XF86Tools → media-keys
 
 Grepping dconf for `F13` finds nothing, since the F13 → XF86Tools translation
 happens in xkb (`/usr/share/X11/xkb/symbols/inet`), a layer below dconf.
-**When checking whether a function key is free, check its keysym, not its
-name.** The whole F13–F24 range in the `evdev` model:
+
+**Checking dconf is not enough** — dconf only holds settings changed from their
+defaults. The complete check is all three of these:
+
+```sh
+sym=XF86Favorites          # the keysym, from /usr/share/X11/xkb/symbols/
+dconf dump / | grep -i "$sym"
+grep -rl "$sym" /usr/share/glib-2.0/schemas/          # schema defaults
+grep -rl "$sym" /usr/share/gnome-control-center/keybindings/   # static binds
+```
+
+Three empty results means the key is genuinely free. That is how the star key
+was cleared: `KEY_BOOKMARKS` (156) → `XF86Favorites`, zero hits in all three.
+
+The F13–F24 range in the `evdev` model, for the NuPhy:
 
 | Key | keysym | safe? |
 | --- | --- | --- |
@@ -92,24 +131,282 @@ the keycode; `/usr/share/X11/xkb/symbols/` maps it to the keysym.
 Local speech-to-text. No cloud, no account, no telemetry; the model runs on
 this machine.
 
-**Use it:** hold the cat key (F19), speak, release. Text is typed at the cursor.
+**Use it:** on the built-in keyboard, **press the star key, speak, press it
+again** — toggle mode, because that key cannot hold (see below). On the NuPhy it
+is hold-to-talk instead. Either way the text is typed at the cursor when you
+stop.
 
-- Model: `base.en` (141 MB Whisper), loads in ~0.08s
+- Model: `small.en` (487 MB Whisper), on the **Vulkan** backend
 - Config: `~/.config/voxtype/config.toml`
 - Service: `systemctl --user status voxtype`
 - Logs: `journalctl --user -u voxtype -f`
 
-**Change the hotkey:** edit `key = "F19"` under `[hotkey]`, then
-`systemctl --user restart voxtype`. Check the log says
-`Listening for KEY_<yours>`.
+**Change the hotkey**, on the built-in keyboard, in GNOME — not in voxtype's
+config, which is not driving it here:
 
-**Switch to hold-free toggling:** set `mode = "toggle"` under `[hotkey]` —
-press once to start, again to stop.
+```sh
+gsettings set org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:\
+/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictate/ \
+  binding '<your-keysym-or-chord>'
+```
 
-**Better accuracy:** `voxtype setup --download --model small.en` then set
-`model = "small.en"`. This CPU (i7-8559U, AVX2, no AVX-512, Intel iGPU) does
-everything on CPU, so bigger models cost real latency. `base.en` is the
-sensible default.
+On a keyboard where voxtype's own listener *does* see the key, edit `key =`
+under `[hotkey]` (and set `enabled = true`), then restart and check the log says
+`Listening for KEY_<yours>`. voxtype only has symbolic names for some keys —
+anything else is a raw evdev keycode, `EVTEST_<code>`. It tells you so if you
+guess wrong:
+
+```
+Error: Hotkey error: Unknown key name: 'BOOKMARKS'.
+Try: SCROLLLOCK, PAUSE, MEDIA, F13-F24, or a prefixed keycode (e.g. EVTEST_226)
+```
+
+### The third keysym-adjacent trap: a key that can't be held
+
+Not every key reports a *hold*. The ThinkPad star key is a firmware one-shot —
+it emits press and release together, in a single event batch, however long you
+physically hold it:
+
+```
+1787342822.161642  type 1 (EV_KEY), code 156 (KEY_BOOKMARKS), value 1
+1787342822.161649  type 1 (EV_KEY), code 156 (KEY_BOOKMARKS), value 0
+```
+
+**7 microseconds apart**, and no `value 2` autorepeat. A real finger tap is
+50–100 ms, so anything in the microseconds is firmware synthesising both edges
+at once — the `MSC_SCAN` events alongside it are the tell that this arrives via
+the ThinkPad ACPI hotkey path rather than as an ordinary make/break key.
+
+This is invisible until you look for it. The key binds fine, voxtype logs
+`Listening for KEY_BOOKMARKS`, and `push_to_talk` then records a 7 µs clip and
+transcribes nothing. **Test with a long hold, not a tap** — a tap looks
+identical either way:
+
+```sh
+sudo evtest /dev/input/event9      # the star key's device; hold ~3s
+```
+
+A gap matching how long you held it means `push_to_talk` works. A microsecond
+gap means the key can only drive toggle — press to start, press again to stop,
+which works fine with a one-shot.
+
+### The trap that actually bit: voxtype cannot see every keyboard
+
+The star key was still dead after all of the above, and the reason is neither
+keysyms nor hold: **voxtype was not watching the device it arrives on.**
+
+`KEY_BOOKMARKS` can be emitted by three devices here, but the daemon opens two:
+
+```
+Opened keyboard: /dev/input/event11  ("ydotoold virtual device")
+Opened keyboard: /dev/input/event3   ("AT Translated Set 2 keyboard")
+Listening for KEY_BOOKMARKS ... on 2 device(s)
+```
+
+Missing is `/dev/input/event9`, **"ThinkPad Extra Buttons"** — the
+`thinkpad_acpi` device, which is where the star key actually lands. voxtype's
+evdev listener only opens nodes that look like full keyboards, and that one has
+a sparse key set. There is no device-selection option to override it.
+
+This is a nasty failure because *every* diagnostic looks healthy: the config
+parses, the daemon logs `Listening for KEY_BOOKMARKS`, `evtest` on the right
+node shows the key firing. Nothing reports an error; the key is simply never
+seen. It also defeats testing with `ydotool`, which injects through
+`event11` — a node voxtype *does* open — so a synthetic keypress works while
+the real key does not.
+
+To find which node a key really uses, watch them all at once rather than
+guessing (needs membership of the `input` group, not root):
+
+```sh
+# for each /dev/input/event*, read 24-byte input_event structs and print
+# (device, keycode, value); the node that prints on your keypress is the one
+python3 -c 'import struct,select,glob,sys
+fs={open(p,"rb",0):p for p in glob.glob("/dev/input/event*")}
+while True:
+  for f,_ in [(f,0) for f in select.select(list(fs),[],[])[0]]:
+    _,_,t,c,v=struct.unpack("llHHi",f.read(24))
+    if t==1: print(fs[f],c,v,flush=True)'
+```
+
+**The fix is to bind the key one layer up.** GNOME reads every input device
+through libinput, so which evdev node the key came from stops mattering:
+
+```
+[hotkey] enabled = false          # voxtype's own listener off
+XF86Favorites → voxtype record toggle   # GNOME custom keybinding
+```
+
+`voxtype record toggle` talks to the running daemon over its IPC/state file and
+costs about **5 ms**, so there is no perceptible penalty. It also drops the
+`input`-group requirement for dictation, and works regardless of engine.
+
+### Run whisper on the iGPU, not the CPU
+
+**This is the single biggest win available, and voxtype does not pick it for
+you.** `voxtype setup gpu --status` reports `Active backend: CPU (native)` and
+`voxtype info variants` says `GPU: NVIDIA=false, AMD=false` — both of which read
+as "no GPU here". Neither is true: the Vulkan build is installed, Mesa exposes
+the Intel iGPU, and whisper runs about 3x faster on it.
+
+Measured on a 5.5s utterance, warm, interleaved to cancel thermal drift:
+
+| | `base.en` | `small.en` | `large-v3-turbo` |
+| --- | --- | --- | --- |
+| CPU (AVX-512) | 2.0s | 7.3s | — |
+| **Vulkan (Intel iGPU)** | **0.65s** | **1.8s** | 7.5s |
+
+So `small.en` on the iGPU is *faster than `base.en` was on the CPU*, which is
+why the model moved up rather than the latency moving down. `large-v3-turbo` is
+4x slower again and pins 1.6 GB of shared memory, which rules it out here on
+latency alone — its accuracy was never measured.
+
+**On the accuracy half, the evidence is thin.** The comparison was one
+espeak-ng clip, not real dictation: `base.en` produced "Post-Arresquale" for
+PostgreSQL and "a synchronous" for asynchronous, and `small.en` got both right.
+Synthetic speech is a harder and *different* problem than a real voice, so this
+shows `small.en` is not worse and is plausibly better on technical vocabulary —
+it does not establish how much. Given the latency table makes `small.en` free,
+it wins by default rather than on proven accuracy. If dictation ever feels
+slow, `base.en` on Vulkan at 0.65s is the fallback.
+
+Reproduce the table with any 16 kHz mono WAV — take the `Transcription
+completed in` line, discard the first run per model (shader-pipeline and
+page-cache warmup), and interleave models, since this chassis throttles enough
+to make sequential runs drift:
+
+```sh
+/usr/lib/voxtype/voxtype-vulkan -c <cfg> transcribe clip.wav 2>&1 |
+  grep -o 'Transcription completed in [0-9.]*s'
+```
+
+Enabling it needs **no root**, despite what the tool says. `/usr/bin/voxtype` is
+a plain `sh` dispatcher, and its GPU branch is an environment variable:
+
+```sh
+if [ "$VOXTYPE_GPU" = "1" ] && [ -x "$VOXTYPE_LIB/voxtype-vulkan" ]; then
+    exec "$VOXTYPE_LIB/voxtype-vulkan" "$@"
+fi
+```
+
+So it is one systemd drop-in, alongside the ydotool one:
+`~/.config/systemd/user/voxtype.service.d/gpu.conf` sets
+`Environment=VOXTYPE_GPU=1`. Confirm it took with
+
+```sh
+ps -o args= -p "$(systemctl --user show -p MainPID --value voxtype)"
+# → /usr/lib/voxtype/voxtype-vulkan daemon
+```
+
+and the log will name the device (`ggml_vulkan: 0 = Intel(R) Iris(R) Xe ...`).
+Back it out by deleting the drop-in — don't use `sudo voxtype setup gpu
+--enable`, which manages a `/usr/lib/voxtype/voxtype-native` symlink that this
+package does not even ship.
+
+**Do not set `flash_attention = true`.** The config comment recommends it for
+"CUDA/Vulkan", but it is a large regression on Intel integrated graphics —
+1.8s → 11s for `small.en`. The device reports `matrix cores: none`, and the
+flash-attention kernel has no fast path without them.
+
+### Incremental typing: possible, not worth it here
+
+voxtype can type text **while you are still speaking** instead of in one block
+when you stop. It was evaluated and rejected on cost; the findings are recorded
+because none of this is documented upstream.
+
+It is **Parakeet-only** — not a Whisper feature. `eager_processing` is the
+lookalike and is *not* it: that transcribes chunks during recording but, in its
+own words, "the final transcript stitches the chunks together", so output still
+arrives all at once.
+
+Turning it on needs three things, none in the shipped
+`/etc/voxtype/config.toml`, which predates the feature:
+
+```toml
+engine = "parakeet"                  # needs the ONNX binary, not Whisper
+[parakeet]
+model = "parakeet-unified-en-0.6b"   # the only streaming-capable model
+streaming = true
+streaming_chunk_secs = 0.8
+streaming_left_context_secs = 1.6
+streaming_right_context_secs = 0.32
+```
+
+**The geometry values are a trap.** The mel hop is 10 ms, so a value in seconds
+becomes `secs × 100` mel frames, and the encoder requires that count to be
+divisible by 8 — every value must be a multiple of **0.08**. The obvious `1.0`
+is exactly the one that fails (100 frames ÷ 8 = 12.5), and it is a hard startup
+failure, not a fallback:
+
+```
+Invalid Parakeet streaming config: left_context_secs must map to a
+mel-frame count divisible by 8
+```
+
+Two more sharp edges. The parakeet models need the **ONNX binary**, so
+`voxtype setup --download --model parakeet-…` fails with "requires the
+'parakeet' feature" when run through the Whisper build — call
+`/usr/lib/voxtype/voxtype-onnx-avx512` directly. And batch
+`voxtype transcribe file.wav` returns an **empty string** with the unified
+model, because it is cache-aware streaming-only; there is no way to smoke-test
+it from a file.
+
+Why it was rejected — measured, not assumed:
+
+| | Whisper + Vulkan | Parakeet streaming |
+| --- | --- | --- |
+| Resident memory | **90 MB** (weights on the GPU) | **2.5 GB** |
+| Model on disk | 466 MB | 2.4 GB |
+| Daemon start | 0.7s | ~12s |
+| GPU | Iris Xe | unused — there is no ONNX+Vulkan build |
+
+Speed was never the problem: Parakeet ran at RTF ≈ 0.1 on CPU and would have
+kept up easily. The cost is ~2.4 GB of resident memory, permanently, on a
+laptop — to replace a 1.8s wait with progressive text. There is no cheaper
+option: `parakeet-unified-en-0.6b` is the only streaming-capable model and has
+no int8 variant (the `-int8` models are the non-streaming TDT ones), and
+`on_demand_loading` only moves the 12s load onto the first keypress.
+
+### Keep VAD on
+
+`[vad] enabled = true`, with the Silero model from `voxtype setup vad`.
+
+Stray presses of the hotkey are inevitable, and whisper hallucinates
+confidently on a fraction of a second of room noise — an empty-room test came
+back `♪ The old time ♪`, which `mode = "type"` would have typed straight into
+whatever was focused. VAD discards silence-only takes before they reach whisper
+(`Final speech segments after filtering: 0`) and costs about 6 ms.
+
+Toggle mode makes this matter more, not less: nothing is being held, so a stray
+press starts a recording that runs until you press again or `[audio]
+max_duration_secs` (60s) cuts it off. That is why `on_recording_start = true` is
+set — it is the only cue that the mic went live. If a notification is too
+subtle, `[audio.feedback] enabled = true` adds a start/stop beep.
+
+### There is no tray indicator
+
+Unlike caffeine and GPaste, voxtype puts nothing in the top bar. Feedback while
+dictating is:
+
+- **A notification with the transcribed text** when it finishes
+  (`[output.notification] on_transcription = true`). Start/stop notifications
+  are off — they fire on every keypress and get noisy fast.
+- **A state file** at `$XDG_RUNTIME_DIR/voxtype/state`, holding `idle`,
+  `recording` or `transcribing`. Also readable as `voxtype status`. This is the
+  Waybar/polybar hook, and the thing to wire up if a GNOME indicator is ever
+  wanted.
+
+voxtype does ship an on-screen display, but the frontend is
+`voxtype-osd-quickshell` — Quickshell is Hyprland-side and has no GNOME
+equivalent, so `[osd] enabled = false` here. Left on, it fails to spawn and
+WARNs on every daemon start.
+
+### Gotcha: `--download` rewrites your config
+
+`voxtype setup --download --model <name>` does not just fetch the model, it
+also **rewrites `model =` in `config.toml`**. Downloading a model to benchmark
+it silently switches to it. Re-check afterwards with
+`grep '^model' ~/.config/voxtype/config.toml`.
 
 ### If dictation types nothing
 
@@ -153,6 +450,30 @@ actually happens at runtime.
 The log line `No keyboard device found in /dev/input/` means you're not in the
 `input` group. `sudo usermod -aG input $USER`, then **log out and back in** —
 group changes don't apply to a running session.
+
+If the log says `Listening for KEY_<something> on N device(s)` and the key still
+does nothing, check first that voxtype is even watching the right device —
+compare its `Opened keyboard:` lines against the node the key actually uses —
+see [the device
+trap](#the-trap-that-actually-bit-voxtype-cannot-see-every-keyboard).
+If the device is right, the key is not sending what you think. **On a ThinkPad
+this is usually Fn-lock**: the top row is dual-function. With Fn-lock **off**
+— the normal state here, and what the config assumes — the star key sends
+`KEY_BOOKMARKS` (156) natively. Engaging Fn-lock flips the row to plain function
+keys, so it sends `KEY_F12` (88) instead and dictation stops firing. Fn-lock is
+firmware state: it toggles with `Fn+Esc` and is not readable from sysfs, so it
+has to be tested rather than looked up.
+
+Find out what a key actually emits, with no guessing:
+
+```sh
+sudo evtest /dev/input/event3      # the built-in keyboard; press the key
+```
+
+That prints the real `KEY_*` name and code, which is what `key =` wants — as a
+symbolic name if voxtype knows one, otherwise `EVTEST_<code>`. The daemon
+watches every keyboard it can open, so an external keyboard can carry a
+different key without reconfiguring anything, as long as both codes are covered.
 
 ---
 
@@ -434,4 +755,5 @@ whether a given one is a dnf package, an extensions.gnome.org download, or a
 source build. Add a row there and both machines converge.
 
 Still manual afterwards: install voxtype (signed RPM from GitHub, not in any
-Fedora repo) and remap the cat key to F19.
+Fedora repo), point `[hotkey] key` at a key this machine's keyboard actually
+has, and add the `VOXTYPE_GPU=1` drop-in if the box has a usable GPU.

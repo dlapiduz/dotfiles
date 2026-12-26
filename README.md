@@ -38,12 +38,23 @@ Fedora renames two things you'd otherwise get wrong: `wget` is now the
 provides `zlib.h` and declares `Provides: zlib-devel`. `git-secrets` has no
 Fedora package at all and is install-by-hand there.
 
-**1Password is the native rpm, not a flatpak.** The Flatpak build is sandboxed
-out of system-authentication unlock *and* the SSH agent, which breaks `op read`
-(the homelab `~/.ansible/vault_pass` shim) and the github.com `IdentityAgent` in
-`home/sshconfig`. It needs 1Password's own yum repo added once before
+**1Password (app and CLI) is the native rpm, not a flatpak or a mise plugin.**
+The Flatpak build is sandboxed out of system-authentication unlock *and* the
+SSH agent, which breaks `op read` (the homelab `~/.ansible/vault_pass` shim)
+and the github.com `IdentityAgent` in `home/sshconfig`; the mise-managed
+`1password-cli` tool was also unreliable, so `op` now comes from the same rpm
+repo as the desktop app instead. That repo needs adding once before
 `mise bootstrap` — mise can't add repos, so the packages step fails without it.
 The commands are in the `dnf:1password` comment in `mise.linux.toml`.
+
+**VS Code is the native rpm too**, for a related reason: the Flathub build's
+`code` entry point is `flatpak run com.visualstudio.code`, so there is no
+`code` on `$PATH` to open a file from a shell, and the integrated terminal runs
+inside the sandbox — where extensions resolve `ruby`/`node`/`go` from the
+runtime instead of the mise shims in `home/mise-global.toml`, disagreeing with
+every other terminal on the box. Microsoft's yum repo needs adding once before
+`mise bootstrap`, same as 1Password's: `mise run vscode`. macOS needs none of
+this — `brew-cask:visual-studio-code` links the `code` shim itself.
 
 ### Linux: two extra steps
 
@@ -91,6 +102,7 @@ dotfiles → set login shell → write macOS defaults → install tools → run 
 | `mise run linux-desktop` | Key repeat + energy settings for COSMIC/GNOME |
 | `mise run gnome-bootstrap` | Install + enable the GNOME extension set |
 | `mise run ghostty` | Install Ghostty on Linux (not packaged; see below) |
+| `mise run vscode` | Add Microsoft's rpm repo and install VS Code (needed before `dnf:code`) |
 | `mise run fonts` | Install MesloLGS NF fonts for powerlevel10k |
 
 Add a dotfile with `mise dotfiles add ~/.somerc --source home/somerc`.
@@ -189,7 +201,8 @@ These stay on Homebrew for concrete reasons — re-checked, not assumed:
 | `coreutils` | brew ships **GNU**; mise only has `uutils`, a separate Rust reimplementation with different behaviour |
 | `ansible` | `pipx:ansible` works but is a major version bump |
 | `chromedriver` | the mise plugin tops out at Chrome **115**; must track the installed Chrome's major version |
-| `claude`, `1password` | mise's entries are the **CLIs** (`claude-code`, `op`); the casks are the **desktop apps** |
+| `claude` | mise's entry is the **CLI** (`claude-code`); the cask is the **desktop app** |
+| `1password` | both halves are Homebrew now: `brew-cask:1password` (desktop app) and `brew:1password-cli` (`op`) — the mise `1password-cli` plugin was unreliable, so this mirrors the dnf-based fix on Linux |
 | all other casks | GUI apps, no mise backend |
 
 Five casks can't be resolved by mise at all, and **one unresolvable cask aborts
@@ -302,8 +315,8 @@ together mostly do. These are **GNOME-only by choice** — see the caveat below.
 | What | Omarchy | Here | Hotkey |
 | --- | --- | --- | --- |
 | stay awake | `omarchy toggle idle` | `gnome-shell-extension-caffeine` | `Super+Ctrl+I` |
-| OCR a region | slurp + grim + tesseract | `scripts/capture-text.sh` | `Super+Ctrl+PrtScr` |
-| dictation | Voxtype | Voxtype (same project) | `ScrollLock` (hold) |
+| OCR a region | slurp + grim + tesseract | `scripts/capture-text.sh` | `Super+Ctrl+T` |
+| dictation | Voxtype | Voxtype (same project) | one key — [see DESKTOP.md](DESKTOP.md#hotkeys) |
 | screenshot | grim + tensaku | GNOME built-in | `PrtScr` |
 | screen record | gpu-screen-recorder | GNOME built-in | `Ctrl+Shift+Alt+R` |
 
@@ -392,10 +405,22 @@ voxtype setup --download --model base.en
 voxtype setup systemd
 ```
 
-Models run locally; `base.en` (150 MB) is Omarchy's default and the right size
-for a CPU without AVX-512. Config is `~/.config/voxtype/config.toml`.
+Models run locally. `base.en` (150 MB) is Omarchy's default and the safe choice
+on a CPU-only box; `small.en` (487 MB) is the right pick anywhere whisper can
+run on a GPU, where it costs no more latency than `base.en` does on a CPU.
+Which one suits a given machine is a latency question, so **measure rather than
+assume** — `DESKTOP.md` has the numbers for this one and the method. Config is
+`~/.config/voxtype/config.toml`.
 
-Two GNOME-specific wrinkles, both already handled on this box:
+The hotkey is per-keyboard, and picking one has two independent traps: the key
+needs a *keysym* GNOME does not already claim (not the same as a key that looks
+unused), and it needs to actually report a **hold** — some laptop function keys
+are firmware one-shots that can only drive `mode = "toggle"`. DESKTOP.md has
+[the selection rule](DESKTOP.md#picking-a-key-check-the-keysym-not-the-name)
+and [the hold
+test](DESKTOP.md#the-third-keysym-adjacent-trap-a-key-that-cant-be-held).
+
+Three GNOME-specific wrinkles, all already handled on this box:
 
 - **Text injection.** Voxtype prefers `wtype`, which needs
   `zwp_virtual_keyboard_v1` — again not in Mutter. It falls through to
@@ -404,9 +429,16 @@ Two GNOME-specific wrinkles, both already handled on this box:
   moves it to `/run/ydotoold/socket` owned by the login user, and a
   `~/.config/systemd/user/voxtype.service.d/` drop-in points `YDOTOOL_SOCKET`
   at it. Without that pair, dictation silently degrades to clipboard-only.
-- **The `input` group** is what lets the daemon see the ScrollLock hotkey via
-  evdev. Until you log out and back in, the log reads
-  `No keyboard device found in /dev/input/`.
+- **The `input` group** is what lets the daemon see a hotkey via evdev. Until
+  you log out and back in, the log reads
+  `No keyboard device found in /dev/input/`. Not needed on the ThinkPad, whose
+  key GNOME binds instead — voxtype's evdev listener cannot see that device at
+  all, which DESKTOP.md covers.
+- **GPU selection.** `voxtype setup gpu --status` reports no usable GPU on an
+  Intel iGPU box and quietly stays on CPU. It is wrong — `/usr/bin/voxtype` is a
+  dispatcher script whose Vulkan branch is gated on `VOXTYPE_GPU=1`, so a
+  systemd user drop-in switches backends with no root and roughly triples
+  throughput. Details and measurements in DESKTOP.md.
 
 ## macOS defaults
 

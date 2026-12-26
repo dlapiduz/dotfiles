@@ -13,6 +13,11 @@
 "brew:vim"         = "latest"   # newer than the system vim
 "brew:git-secrets" = "latest"
 "brew:ansible"      = "latest"   # pipx:ansible exists but is a major version bump
+# CLI half of 1Password (`op`). A formula, not a cask — separate from
+# brew-cask:1password below, the desktop app. Was mise's own `1password-cli`
+# tool, but that plugin was unreliable; brew's formula matches the dnf
+# package now used on Linux (see mise.linux.toml).
+"brew:1password-cli" = "latest"
 
 "brew-cask:ghostty"            = "latest"
 "brew-cask:visual-studio-code" = "latest"

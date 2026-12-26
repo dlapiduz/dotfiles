@@ -13,14 +13,14 @@
 python = "3.14.7"
 ruby   = "4.0.6"
 node   = "26.7.0"
-go     = "1.26.6"
+go     = "1.27.0"
 erlang = "29.0"
 elixir = "1.20.3"
 uv     = "0.12.5"
 direnv = "2.37.1"
 
 # opencode ships a standalone binary; aws-cdk is npm and uses the node above.
-opencode        = "1.18.18"
+opencode        = "1.18.23"
 # NOT 3.0.0. That version exists on npm and is the highest number there, so a
 # naive "bump to newest" picks it — but upstream deprecated it on publish
 # ("This version was published accidentally. Please use 2.x.x instead") and the
@@ -37,9 +37,9 @@ opencode        = "1.18.18"
 claude = "latest"
 
 # Self-contained CLI binaries. Update with `mise upgrade`, not `brew upgrade`.
-gh       = "2.98.0"
+gh       = "latest"   # Postio pins its own in its mise.toml
 hugo     = "0.165.0"
-awscli   = { version = "2.36.27", symlink_bins = "true" }
+awscli   = { version = "2.36.30", symlink_bins = "true" }
 git-lfs  = "3.7.1"
 tmux     = "3.7b"
 
@@ -72,25 +72,21 @@ btop       = { version = "1.4.7", os = ["linux"] }  # resource monitor; aqua shi
 # snap build. Pinning it here makes one version authoritative everywhere and
 # removes the need for a third-party repo on Linux.
 # Keep >= 1.11 — terraform/*/versions.tf requires it for S3 native `use_lockfile`.
-terraform = "1.15.8"
-
-# 1Password CLI — installs as `op`. Distinct from the desktop app, which comes
-# from flatpak on Linux / cask on macOS; this is the scriptable half.
-#
-# Used to keep secrets off disk: ansible reads its vault password from an
-# EXECUTABLE ~/.ansible/vault_pass, so that file can be a script calling
-#   op read "op://<vault>/<item>/password"
-# instead of holding the password in plaintext. No ansible.cfg change needed —
-# ansible runs the file when it is executable and reads it when it is not.
-#
-# Needs "Integrate with 1Password CLI" enabled in the desktop app's Developer
-# settings; without it `op` prompts for a full sign-in every invocation.
-1password-cli = "2.39.0"
+terraform = "1.15.9"
 
 # NOTE: mise's `core:rust` backend does not install Rust — it symlinks its
 # install dir to ~/.cargo/bin, delegating to rustup. Keep rustup installed;
 # `rustup update` is what actually changes the version. This pin only records
 # intent.
+#
+# It also exports RUSTUP_TOOLCHAIN, which *overrides* a repository's
+# rust-toolchain.toml. So this is not only a record of intent for anything
+# that pins its own compiler: it silently wins. Keep it in step with
+# ~/src/postio/rust-toolchain.toml (postio issue #38).
 rust = "1.100.0"
 yarn = "latest"
 herdr = "latest"
+"aqua:gastownhall/beads" = "latest"
+sccache = "latest"
+gitleaks = "latest"
+mold = { version = "2.42.0", os = ["linux"] }  # linker; Linux only

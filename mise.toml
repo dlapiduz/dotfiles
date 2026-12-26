@@ -188,8 +188,16 @@ description = "Set a random wallpaper from ~/Pictures/Wallpapers; --install adds
 run = "bash scripts/wallpaper-cycle.sh"
 
 [tasks.1password]
-description = "Install the 1Password desktop app from its own rpm repo (the flatpak cannot do SSH agent or CLI integration)"
+description = "Add 1Password's own rpm repo and install the desktop app from it (the flatpak cannot do SSH agent or CLI integration); also needed before dnf:1password-cli can install"
 run = "bash scripts/install-1password.sh"
+
+[tasks.osquery]
+description = "Enroll this workstation into Fleet: add osquery's rpm repo, install it, and write the enrollment flags (needs the Fleet host + enroll secret; see the script)"
+run = "bash scripts/install-osquery.sh"
+
+[tasks.vscode]
+description = "Add Microsoft's rpm repo and install VS Code from it, so `code` is a real binary on $PATH (the flatpak's entry point is a sandboxed wrapper)"
+run = "bash scripts/install-vscode.sh"
 
 [tasks.search-light]
 description = "Install the Search Light GNOME extension (Super+Space launcher; source-only until it clears review for GNOME 50)"

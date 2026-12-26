@@ -56,6 +56,8 @@
 "dnf:ansible"      = "latest"
 # NOTE: no git-secrets in the Fedora repos — install by hand if wanted.
 
+"dnf:xclip"        = "latest"   # behind the pbcopy/pbpaste aliases in zshrc
+
 # --- build dependencies (same purpose as the apt block above) ---
 "dnf:gcc"                 = "latest"
 "dnf:gcc-c++"             = "latest"
@@ -77,14 +79,18 @@
 "dnf:unixODBC-devel"      = "latest"
 "dnf:lksctp-tools-devel"  = "latest"
 
-# --- 1Password desktop app (native rpm, NOT flatpak) ---
+# --- 1Password desktop app + CLI (native rpm, NOT flatpak / mise plugin) ---
 # The flatpak build is sandboxed out of system-auth unlock and the SSH agent,
 # which breaks `op read` in ~/.ansible/vault_pass and the github.com
-# IdentityAgent in home/sshconfig.
+# IdentityAgent in home/sshconfig. The CLI used to be the mise-managed
+# `1password-cli` tool, but that plugin was unreliable here — 1Password's own
+# repo ships `1password-cli` too, so both packages now come from the same
+# place.
 #
 # Needs 1Password's own yum repo, which mise cannot add: run `mise run
 # 1password` first. Debian needs the equivalent apt repo, added by hand.
 "dnf:1password"           = "latest"
+"dnf:1password-cli"       = "latest"
 
 # --- Tailscale ---
 # In Fedora's own "updates" repo, unlike 1Password — no third-party repo
@@ -97,6 +103,28 @@
 #   sudo tailscale up
 # the latter prints a login URL to auth the device into your tailnet.
 "dnf:tailscale"           = "latest"
+
+# --- osquery (Fleet agent) ---
+# Not in Fedora's repos; comes from osquery's own rpm repo, which mise cannot
+# add — run `mise run osquery` first. That task also writes the enrollment
+# flags and the enroll secret, which is the part that actually matters:
+# installing the package alone leaves osqueryd running against no server.
+#
+# Declared here so updates flow with everything else once the repo exists,
+# the same arrangement as dnf:1password above.
+"dnf:osquery"             = "latest"
+
+# --- Visual Studio Code ---
+# Native rpm from Microsoft's own repo, not the Flathub build, so that `code`
+# is a real /usr/bin/code on $PATH and the integrated terminal is this box's
+# shell — the flatpak's entry point is `flatpak run com.visualstudio.code`
+# inside a sandbox, where extensions see the runtime's toolchain instead of
+# the mise shims from home/mise-global.toml.
+#
+# Needs Microsoft's yum repo, which mise cannot add: run `mise run vscode`
+# first, the same arrangement as dnf:1password and dnf:osquery above.
+# macOS gets brew-cask:visual-studio-code, whose shim covers the CLI there.
+"dnf:code"                = "latest"
 
 # --- desktop utilities (GNOME) ---
 # Ported from Omarchy; see DESKTOP.md. GNOME-only by choice.
@@ -129,7 +157,6 @@
 # can appear. Flathub must also exist as a *system* remote:
 #   sudo flatpak remote-add --system --if-not-exists flathub \
 #     https://dl.flathub.org/repo/flathub.flatpakrepo
-"flatpak:com.visualstudio.code"       = "latest"
 "flatpak:com.brave.Browser"           = "latest"
 "flatpak:com.google.Chrome"           = "latest"
 "flatpak:com.slack.Slack"             = "latest"
@@ -140,7 +167,8 @@
 # extensions had. Drop either line if you don't want it on every machine.
 "flatpak:com.bambulab.BambuStudio"    = "latest"
 "flatpak:org.localsend.localsend_app" = "latest"
-# 1password is NOT here — it needs the native rpm; see the dnf: block above.
+# 1password and vscode are NOT here — both need the native rpm; see the dnf:
+# blocks above.
 
 # No Linux counterpart for these macOS casks:
 #   ghostty      not on Flathub (build from source, or use the COSMIC terminal)

@@ -212,6 +212,35 @@ if has_schema "org.gnome.desktop.peripherals.keyboard"; then
     gsettings set "$MK.custom-keybinding:$CK_PATH" binding '<Super><Control>t'
   fi
 
+  # Dictation, on keyboards whose key voxtype's own evdev listener cannot see.
+  # It only opens devices that look like full keyboards, so a key delivered by a
+  # sparse ACPI node (the ThinkPad star key, on "ThinkPad Extra Buttons") is
+  # never seen, with no error anywhere -- and voxtype has no device-selection
+  # option. GNOME reads every device through libinput, so binding it here sees
+  # the key regardless of which evdev node carries it. Pair with
+  # `[hotkey] enabled = false` in ~/.config/voxtype/config.toml.
+  #
+  # Harmless on the NuPhy box: that keyboard has no XF86Favorites key, so the
+  # binding simply never fires and voxtype's own hotkey stays in charge.
+  VOXTYPE_BIN="$(command -v voxtype 2>/dev/null || true)"
+  if [ -n "$VOXTYPE_BIN" ]; then
+    echo "==> GNOME: bind dictation toggle to the star key (XF86Favorites)"
+    MK=org.gnome.settings-daemon.plugins.media-keys
+    DK_PATH=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictate/
+
+    existing=$(gsettings get "$MK" custom-keybindings)
+    case "$existing" in
+      *"$DK_PATH"*) ;;
+      "@as []"|"[]") gsettings set "$MK" custom-keybindings "['$DK_PATH']" ;;
+      *) gsettings set "$MK" custom-keybindings "${existing%]}, '$DK_PATH']" ;;
+    esac
+
+    gsettings set "$MK.custom-keybinding:$DK_PATH" name 'Dictate (voxtype toggle)'
+    gsettings set "$MK.custom-keybinding:$DK_PATH" \
+      command "$VOXTYPE_BIN record toggle"
+    gsettings set "$MK.custom-keybinding:$DK_PATH" binding 'XF86Favorites'
+  fi
+
   applied=1
 fi
 

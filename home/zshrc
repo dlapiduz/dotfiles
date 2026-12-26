@@ -186,3 +186,9 @@ fi
 # bat colours man pages. `col -bx` strips the backspace-overstrike sequences
 # groff emits for bold/underline, which bat would otherwise render literally.
 command -v bat >/dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+
+# macOS names for the clipboard. Guarded so the Mac keeps its real ones.
+if [[ "$(uname -s)" == Linux ]]; then
+  alias pbcopy='xclip -selection clipboard'
+  alias pbpaste='xclip -selection clipboard -o'
+fi

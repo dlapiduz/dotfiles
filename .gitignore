@@ -14,3 +14,9 @@
 *.zip
 *.rpm
 *.deb
+
+# Local per-machine overrides. mise loads this automatically, ahead of
+# mise.linux.toml. It is where values that must not be published go — this
+# repo is public, so an internal service hostname committed here would be
+# readable by anyone (see scripts/install-osquery.sh).
+mise.local.toml

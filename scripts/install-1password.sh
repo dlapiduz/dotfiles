@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 #
 # Install the 1Password desktop app on Linux from 1Password's own rpm repo.
+# That repo also carries the `1password-cli` package (dnf:1password-cli in
+# mise.linux.toml), so this script is a prerequisite for both — mise can
+# install packages but can't add the repo itself.
 #
 # Run with: mise run 1password
 #
